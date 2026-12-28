@@ -33,13 +33,13 @@
   .floor{margin-bottom:8px}
   .floor-label{font-size:8px;color:var(--dim);text-transform:uppercase;
     letter-spacing:1px;margin-bottom:4px}
-  .rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:4px}
-  .room{border-radius:3px;padding:5px 2px;cursor:pointer;text-align:center;
+  .rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:4px}
+  .room{border-radius:3px;padding:4px 2px;cursor:pointer;text-align:center;
     border:1px solid transparent;transition:.08s}
   .room:hover{border-color:var(--accent)}
   .room.sel{border-color:#fff}
-  .room .num{font-size:11px;font-weight:600}
-  .room .st{font-size:7px;text-transform:uppercase;letter-spacing:.4px;opacity:.8;margin-top:1px}
+  .room .num{font-size:10px;font-weight:600}
+  .room .st{font-size:6px;text-transform:uppercase;letter-spacing:.4px;opacity:.8;margin-top:1px}
   .clean{background:var(--clean)} .dirty{background:var(--dirty)}
   .occ{background:var(--occ)} .res{background:var(--res)}
   .row{display:flex;justify-content:space-between;padding:5px 0;
@@ -123,7 +123,7 @@
 
 <div id="view-board" class="grid">
   <div class="panel">
-    <h2>Room Status · 32 Rooms</h2>
+    <h2>Room Status · 64 Rooms</h2>
     <div id="rooms"></div>
     <div class="legend">
       <span><i class="dot" style="background:var(--clean)"></i>VC</span>
@@ -261,13 +261,12 @@ const todayISO = () => new Date().toISOString().slice(0,10);
 
 function seed(){
   const rooms=[];
-  const floors=[1,2,3,4];
+  const floors=[1,2,3,4,5,6,7,8];
   const perFloor=8;
   floors.forEach(f=>{
     for(let i=1;i<=perFloor;i++){
       const n=f*100+i;
-      let s='clean', g=null;
-      // deterministic-ish seed variety
+      let s='clean';
       const m=(f*7+i*3)%11;
       if(m===0||m===5) s='occ';
       else if(m===2||m===7) s='dirty';
@@ -278,14 +277,7 @@ function seed(){
     'J. Rivera','K. Tanaka','D. Silva','E. Novak','T. Haddad'];
   let oi=0;
   rooms.forEach(r=>{ if(r.s==='occ') r.g=occNames[oi++%occNames.length]; });
-
-  return {
-    rooms,
-    reservations:[],
-    inhouse:[],
-    folio:[],
-    log:[]
-  };
+  return { rooms, reservations:[], inhouse:[], folio:[], log:[] };
 }
 let state=seed();
 let selected=null;
@@ -307,7 +299,7 @@ function renderRooms(){
     const f=Math.floor(r.n/100);
     (byFloor[f]=byFloor[f]||[]).push(r);
   });
-  Object.keys(byFloor).sort().forEach(f=>{
+  Object.keys(byFloor).sort((a,b)=>a-b).forEach(f=>{
     const block=document.createElement('div'); block.className='floor';
     block.innerHTML=`<div class="floor-label">Floor ${f}</div>`;
     const grid=document.createElement('div'); grid.className='rooms';
@@ -452,6 +444,7 @@ function openModal(m){
   $('passportBlock').style.display=(m==='reserve')?'none':'block';
   $('verifyBlock').style.display=(m==='reserve')?'none':'block';
   $('overrideReasonBlock').style.display='none';
+  $('fOverrideReason').value='';
   const roomSel=$('fRoom'); roomSel.innerHTML='';
   state.rooms.forEach(r=>{
     const o=document.createElement('option');
@@ -472,8 +465,7 @@ function openModal(m){
   $('persons').innerHTML='';
   addPersonRow();
   ['v1','v2','v3','v4','v5'].forEach(id=>$(id).checked=false);
-  $('stepLabel').textContent =
-    m==='reserve'?'STEP 1 — ROOM & STAY':'STEP 1 — ROOM & STAY';
+  $('stepLabel').textContent='STEP 1 — ROOM & STAY';
   $('modalTitle').textContent =
     m==='reserve'?'New Reservation':
     m==='checkin-walkin'?'Check-In · Walk-In':'Check-In · Reserved';
@@ -504,8 +496,9 @@ function addPersonRow(data){
 $('addPerson').onclick=()=>addPersonRow();
 $('modalCancel').onclick=closeModal;
 $('fRate').oninput=()=>{
-  $('overrideReasonBlock').style.display =
-    $('fRate').value ? 'block' : 'none';
+  if(mode==='checkin-reserved') return;
+  const v=$('fRate').value.trim();
+  $('overrideReasonBlock').style.display = v==='' ? 'none' : 'block';
 };
 
 function collectPersons(){
@@ -547,16 +540,24 @@ $('modalConfirm').onclick=()=>{
   const cards=Math.min(4,Math.max(1,parseInt($('fCards').value,10)||1));
   const arrival=$('fArrival').value||todayISO();
   const nights=Math.max(1,parseInt($('fNights').value,10)||1);
-  const rateOverride=parseInt($('fRate').value,10)||0;
+  const rateOverrideRaw=$('fRate').value.trim();
+  const rateOverride=rateOverrideRaw===''?0:parseInt(rateOverrideRaw,10);
   const overrideReason=$('fOverrideReason').value;
   const notes=$('fNotes').value.trim();
 
-  // --- STEP 1 gates ---
+  // STEP 1 gates
   if(!persons.length){$('modalMsg').textContent='At least one guest required.';return;}
   if(persons.some(p=>!p.dob)){$('modalMsg').textContent='DOB required for every guest.';return;}
   if(cards>persons.length*2){$('modalMsg').textContent='Key cards exceed allowance.';return;}
-  if(rateOverride && !overrideReason){
-    $('modalMsg').textContent='Override reason code required.';return;}
+
+  // Rate-override gate: only for reserve / walk-in, and only if the value
+  // differs from the rack rate (or is non-empty for reserve).
+  if(mode!=='checkin-reserved'){
+    const rack=RATES[bed];
+    const isOverride=rateOverrideRaw!=='' && rateOverride!==rack;
+    if(isOverride && !overrideReason){
+      $('modalMsg').textContent='Override reason code required.';return;}
+  }
 
   if(mode==='reserve'){
     if(state.reservations.some(r=>r.room===room)){
@@ -570,22 +571,22 @@ $('modalConfirm').onclick=()=>{
     closeModal(); refreshAll(); return;
   }
 
-  // --- STEP 2 identity gates ---
+  // STEP 2 identity gates
   if(passport!=='yes'){
     $('modalMsg').textContent='Check-in denied: passport not presented.';return;}
   if(!passNo){$('modalMsg').textContent='Passport number required.';return;}
   if(!passExp){$('modalMsg').textContent='Passport expiry required.';return;}
-  if(new Date(passExp) <= new Date(todayISO())){
+  if(new Date(passExp)<=new Date(todayISO())){
     $('modalMsg').textContent='Passport expired.';return;}
   if(nat==='FOREIGN' && visa!=='yes'){
     $('modalMsg').textContent='Foreign national: visa/entry permit required.';return;}
 
-  // --- STEP 4 verification gates ---
+  // STEP 4 verification gates
   const checks=['v1','v2','v3','v4','v5'];
   if(checks.some(id=>!$(id).checked)){
     $('modalMsg').textContent='Complete all verification checks.';return;}
 
-  // --- room state gates ---
+  // room state gates
   const r=state.rooms.find(x=>x.n===room);
   if(mode==='checkin-walkin'){
     if(r.s==='occ'){$('modalMsg').textContent='Room already occupied.';return;}
