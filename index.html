@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PMS — Front Office</title>
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#121821; --panel2:#0e141b; --line:#1f2a36;
+    --text:#c9d4e0; --muted:#6f8096; --dim:#4a5a6e;
+    --clean:#26624a; --dirty:#8a4419; --occ:#22507a;
+    --res:#4e3a7a; --accent:#2f6fb0;
+    --warn:#b5544a; --ok:#3d8a63;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:var(--bg);color:var(--text);min-height:100vh;padding:10px;font-size:12px}
+  header{display:flex;justify-content:space-between;align-items:center;
+    padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:10px}
+  h1{font-size:13px;font-weight:600;letter-spacing:1.4px}
+  .hdr-right{display:flex;gap:14px;align-items:center;font-size:10px;color:var(--muted)}
+  .hdr-right b{color:var(--text);font-weight:500}
+  .tabs{display:flex;gap:4px;margin-bottom:10px;flex-wrap:wrap}
+  .tab{padding:5px 11px;border-radius:4px;background:var(--panel);
+    border:1px solid var(--line);cursor:pointer;font-size:10px;color:var(--muted);
+    text-transform:uppercase;letter-spacing:.7px}
+  .tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .grid{display:grid;grid-template-columns:1.35fr 1fr;gap:8px}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:10px}
+  .panel h2{font-size:9px;text-transform:uppercase;letter-spacing:1.4px;
+    color:var(--muted);margin-bottom:8px;font-weight:600}
+  .floor{margin-bottom:8px}
+  .floor-label{font-size:8px;color:var(--dim);text-transform:uppercase;
+    letter-spacing:1px;margin-bottom:4px}
+  .rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:4px}
+  .room{border-radius:3px;padding:5px 2px;cursor:pointer;text-align:center;
+    border:1px solid transparent;transition:.08s}
+  .room:hover{border-color:var(--accent)}
+  .room.sel{border-color:#fff}
+  .room .num{font-size:11px;font-weight:600}
+  .room .st{font-size:7px;text-transform:uppercase;letter-spacing:.4px;opacity:.8;margin-top:1px}
+  .clean{background:var(--clean)} .dirty{background:var(--dirty)}
+  .occ{background:var(--occ)} .res{background:var(--res)}
+  .row{display:flex;justify-content:space-between;padding:5px 0;
+    border-bottom:1px solid var(--line);font-size:11px;gap:8px}
+  .row:last-child{border-bottom:none}
+  .row .name{font-weight:500}
+  .row .meta{color:var(--muted);font-size:10px;text-align:right}
+  .legend{display:flex;gap:9px;margin-top:8px;font-size:9px;color:var(--muted);flex-wrap:wrap}
+  .dot{display:inline-block;width:7px;height:7px;border-radius:1px;margin-right:3px}
+  .sect{margin-top:9px;padding-top:9px;border-top:1px solid var(--line)}
+  .sect h3{font-size:9px;text-transform:uppercase;letter-spacing:1.2px;
+    color:var(--muted);margin-bottom:6px;font-weight:600}
+  .btnrow{display:flex;gap:4px;flex-wrap:wrap}
+  button{background:#16202b;color:var(--text);border:1px solid var(--line);
+    border-radius:3px;padding:5px 9px;font-size:10px;cursor:pointer;
+    letter-spacing:.3px;text-transform:uppercase}
+  button:hover{border-color:var(--accent)}
+  button:disabled{opacity:.25;cursor:not-allowed}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  #detail{margin-top:7px;padding:8px;background:var(--panel2);border-radius:4px;
+    font-size:10px;color:var(--muted);min-height:52px;line-height:1.65}
+  #detail b{color:var(--text)}
+  #detail .kv{display:flex;justify-content:space-between;
+    border-bottom:1px solid var(--line);padding:2px 0}
+  #detail .kv:last-child{border:none}
+  .status-msg{font-size:10px;color:var(--ok);margin-top:6px;min-height:14px}
+  .status-msg.err{color:var(--warn)}
+
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.78);
+    display:none;align-items:flex-start;justify-content:center;
+    padding:14px;overflow:auto;z-index:50}
+  .modal-bg.open{display:flex}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:6px;
+    padding:14px;width:100%;max-width:680px}
+  .modal h3{font-size:12px;margin-bottom:10px;letter-spacing:.8px;
+    text-transform:uppercase}
+  .field{margin-bottom:7px}
+  .field label{display:block;font-size:8px;color:var(--muted);
+    text-transform:uppercase;letter-spacing:.8px;margin-bottom:2px}
+  .field input,.field select,.field textarea{width:100%;background:var(--panel2);
+    border:1px solid var(--line);border-radius:3px;padding:6px;
+    color:var(--text);font-size:11px}
+  .field input:disabled,.field select:disabled{opacity:.45}
+  .field-row{display:flex;gap:6px}
+  .field-row .field{flex:1}
+  .person{border:1px solid var(--line);border-radius:4px;padding:7px;
+    margin-bottom:5px;background:var(--panel2);position:relative}
+  .person .rm{position:absolute;top:3px;right:5px;background:none;
+    border:none;color:var(--warn);font-size:9px;cursor:pointer;padding:1px 4px}
+  .modal-actions{display:flex;gap:6px;justify-content:flex-end;margin-top:11px}
+  .pill{display:inline-block;font-size:8px;padding:1px 5px;border-radius:2px;
+    background:#1c2733;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+  .pill.warn{background:#3a2320;color:#d08a82}
+  .pill.ok{background:#1d3328;color:#7fbf9d}
+  .step{font-size:8px;color:var(--dim);text-transform:uppercase;
+    letter-spacing:1px;margin-bottom:4px}
+  .checkline{display:flex;align-items:center;gap:5px;font-size:10px;
+    color:var(--muted);padding:3px 0}
+  .checkline input{width:auto}
+  .checkline.done{color:var(--ok)}
+</style>
+</head>
+<body>
+<header>
+  <h1>FRONT OFFICE · PMS</h1>
+  <div class="hdr-right">
+    <span>DATE <b id="today"></b></span>
+    <span>ADR <b id="adr">—</b></span>
+    <span>OCC <b id="occPct">—</b></span>
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" data-tab="board">Room Board</div>
+  <div class="tab" data-tab="arrivals">Arrivals</div>
+  <div class="tab" data-tab="departures">Departures</div>
+  <div class="tab" data-tab="reservations">Reservations</div>
+  <div class="tab" data-tab="inhouse">In-House</div>
+  <div class="tab" data-tab="folio">Folio</div>
+</div>
+
+<div id="view-board" class="grid">
+  <div class="panel">
+    <h2>Room Status · 32 Rooms</h2>
+    <div id="rooms"></div>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--clean)"></i>VC</span>
+      <span><i class="dot" style="background:var(--dirty)"></i>VD</span>
+      <span><i class="dot" style="background:var(--occ)"></i>OCC</span>
+      <span><i class="dot" style="background:var(--res)"></i>RES</span>
+    </div>
+    <div id="detail">Select a room.</div>
+    <div class="sect">
+      <h3>Operations</h3>
+      <div class="btnrow">
+        <button id="btnReserve">Reserve</button>
+        <button id="btnCheckin" class="primary">Check-In</button>
+        <button id="btnCheckout">Check-Out</button>
+        <button id="btnClean">VC</button>
+        <button id="btnDirty">VD</button>
+      </div>
+      <div class="status-msg" id="msg"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Shift Summary</h2>
+    <div id="summary"></div>
+    <div class="sect">
+      <h3>Audit Log</h3>
+      <div id="log" style="font-size:10px;color:var(--muted)"></div>
+    </div>
+  </div>
+</div>
+
+<div id="view-arrivals" class="panel" style="display:none">
+  <h2>Expected Arrivals</h2><div id="arrList"></div>
+</div>
+<div id="view-departures" class="panel" style="display:none">
+  <h2>Expected Departures</h2><div id="depList"></div>
+</div>
+<div id="view-reservations" class="panel" style="display:none">
+  <h2>Reservation Ledger</h2><div id="resList"></div>
+</div>
+<div id="view-inhouse" class="panel" style="display:none">
+  <h2>In-House Register</h2><div id="inhouseList"></div>
+</div>
+<div id="view-folio" class="panel" style="display:none">
+  <h2>Guest Folio</h2><div id="folioList"></div>
+</div>
+
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <h3 id="modalTitle">Reservation</h3>
+    <div class="step" id="stepLabel">STEP 1 — ROOM & STAY</div>
+    <div class="field-row">
+      <div class="field"><label>Room</label><select id="fRoom"></select></div>
+      <div class="field"><label>Room Type</label>
+        <select id="fBed">
+          <option value="Queen">Queen</option>
+          <option value="King">King</option>
+          <option value="Double">Double</option>
+          <option value="Twin">Twin</option>
+        </select></div>
+      <div class="field"><label>Key Cards</label>
+        <input id="fCards" type="number" min="1" max="4" value="1"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Arrival</label><input id="fArrival" type="date"></div>
+      <div class="field"><label>Nights</label><input id="fNights" type="number" min="1" value="1"></div>
+      <div class="field"><label>Rate Override</label>
+        <input id="fRate" type="number" min="0" placeholder="rack"></div>
+    </div>
+    <div class="field" id="overrideReasonBlock" style="display:none">
+      <label>Override Reason Code</label>
+      <select id="fOverrideReason">
+        <option value="">— select —</option>
+        <option>CORP</option><option>GROUP</option>
+        <option>LOYALTY</option><option>COMP</option><option>OTA</option>
+      </select>
+    </div>
+
+    <div id="passportBlock" style="display:none">
+      <div class="step">STEP 2 — IDENTITY VERIFICATION</div>
+      <div class="field-row">
+        <div class="field"><label>Passport Presented</label>
+          <select id="fPassport"><option value="yes">Yes</option><option value="no">No</option></select></div>
+        <div class="field"><label>Passport Number</label>
+          <input id="fPassNo" placeholder="e.g. P1234567"></div>
+        <div class="field"><label>Passport Expiry</label>
+          <input id="fPassExp" type="date"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Nationality</label>
+          <select id="fNat">
+            <option value="DOMESTIC">Domestic</option>
+            <option value="FOREIGN">Foreign</option>
+          </select></div>
+        <div class="field"><label>Visa / Entry Permit</label>
+          <select id="fVisa"><option value="NA">N/A</option>
+            <option value="yes">Presented</option><option value="no">Not presented</option></select></div>
+      </div>
+    </div>
+
+    <div class="step" style="margin-top:8px">STEP 3 — GUESTS</div>
+    <div id="persons"></div>
+    <button type="button" id="addPerson" style="width:100%">+ Add Guest</button>
+
+    <div class="field" style="margin-top:7px">
+      <label>Remarks</label><input id="fNotes" type="text" placeholder="optional">
+    </div>
+
+    <div id="verifyBlock" style="display:none;margin-top:8px">
+      <div class="step">STEP 4 — FRONT DESK VERIFICATION</div>
+      <label class="checkline"><input type="checkbox" id="v1">
+        Passport photo matches guest face</label>
+      <label class="checkline"><input type="checkbox" id="v2">
+        Passport number recorded in folio</label>
+      <label class="checkline"><input type="checkbox" id="v3">
+        DOB on passport matches form</label>
+      <label class="checkline"><input type="checkbox" id="v4">
+        Room assigned is VC and inspected</label>
+      <label class="checkline"><input type="checkbox" id="v5">
+        Key card count issued and logged</label>
+    </div>
+
+    <div id="modalMsg" class="status-msg err"></div>
+    <div class="modal-actions">
+      <button id="modalCancel">Cancel</button>
+      <button id="modalConfirm" class="primary">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const RATES = {Queen:120, King:150, Double:110, Twin:100};
+const VAT = 0.12;
+const todayISO = () => new Date().toISOString().slice(0,10);
+
+function seed(){
+  const rooms=[];
+  const floors=[1,2,3,4];
+  const perFloor=8;
+  floors.forEach(f=>{
+    for(let i=1;i<=perFloor;i++){
+      const n=f*100+i;
+      let s='clean', g=null;
+      // deterministic-ish seed variety
+      const m=(f*7+i*3)%11;
+      if(m===0||m===5) s='occ';
+      else if(m===2||m===7) s='dirty';
+      rooms.push({n,s,g:null});
+    }
+  });
+  const occNames=['M. Chen','R. Patel','L. Nguyen','S. Brooks','A. Okafor',
+    'J. Rivera','K. Tanaka','D. Silva','E. Novak','T. Haddad'];
+  let oi=0;
+  rooms.forEach(r=>{ if(r.s==='occ') r.g=occNames[oi++%occNames.length]; });
+
+  return {
+    rooms,
+    reservations:[],
+    inhouse:[],
+    folio:[],
+    log:[]
+  };
+}
+let state=seed();
+let selected=null;
+let mode='reserve';
+let editingResIndex=null;
+
+const $=id=>document.getElementById(id);
+const money=n=>'$'+n.toFixed(2);
+function folioTotal(f){
+  const sub=f.rate*f.nights;
+  const tax=sub*VAT;
+  return {sub,tax,total:sub+tax};
+}
+
+function renderRooms(){
+  const el=$('rooms'); el.innerHTML='';
+  const byFloor={};
+  state.rooms.forEach(r=>{
+    const f=Math.floor(r.n/100);
+    (byFloor[f]=byFloor[f]||[]).push(r);
+  });
+  Object.keys(byFloor).sort().forEach(f=>{
+    const block=document.createElement('div'); block.className='floor';
+    block.innerHTML=`<div class="floor-label">Floor ${f}</div>`;
+    const grid=document.createElement('div'); grid.className='rooms';
+    byFloor[f].forEach(r=>{
+      const d=document.createElement('div');
+      d.className='room '+r.s+(selected===r.n?' sel':'');
+      d.innerHTML=`<div class="num">${r.n}</div><div class="st">${r.s}</div>`;
+      d.onclick=()=>{selected=r.n;renderRooms();renderDetail();};
+      grid.appendChild(d);
+    });
+    block.appendChild(grid);
+    el.appendChild(block);
+  });
+}
+
+function renderDetail(){
+  const det=$('detail');
+  if(!selected){det.textContent='Select a room.';return;}
+  const r=state.rooms.find(x=>x.n===selected);
+  const res=state.reservations.find(x=>x.room===r.n);
+  const ih=state.inhouse.find(x=>x.room===r.n);
+  let h=`<div class="kv"><span>Room</span><b>${r.n}</b></div>
+         <div class="kv"><span>Status</span><b>${r.s.toUpperCase()}</b></div>`;
+  if(r.g) h+=`<div class="kv"><span>Guest</span><b>${r.g}</b></div>`;
+  if(ih){
+    const t=folioTotal(ih);
+    h+=`<div class="kv"><span>Type</span><b>${ih.bed}</b></div>
+        <div class="kv"><span>Nights</span><b>${ih.nights}</b></div>
+        <div class="kv"><span>Rate</span><b>${money(ih.rate)}/nt</b></div>
+        <div class="kv"><span>Total incl. VAT</span><b>${money(t.total)}</b></div>
+        <div class="kv"><span>Cards</span><b>${ih.cards}</b></div>`;
+  }
+  if(res){
+    const rate=res.rate||RATES[res.bed];
+    const t=folioTotal({rate,nights:res.nights});
+    h+=`<div class="kv"><span>Reservation</span><b>${res.guests[0]?.name||'—'}</b></div>
+        <div class="kv"><span>Type</span><b>${res.bed}</b></div>
+        <div class="kv"><span>Nights</span><b>${res.nights}</b></div>
+        <div class="kv"><span>Rate</span><b>${money(rate)}/nt</b></div>
+        <div class="kv"><span>Total incl. VAT</span><b>${money(t.total)}</b></div>`;
+  }
+  det.innerHTML=h;
+}
+
+function renderReservations(){
+  const el=$('resList'); el.innerHTML='';
+  if(!state.reservations.length){el.textContent='No reservations on ledger.';return;}
+  state.reservations.forEach((res,i)=>{
+    const rate=res.rate||RATES[res.bed];
+    const t=folioTotal({rate,nights:res.nights});
+    const row=document.createElement('div');
+    row.className='row'; row.style.cursor='pointer';
+    row.innerHTML=`<span class="name">Rm ${res.room} · ${res.guests[0]?.name||'—'}</span>
+      <span class="meta">${res.bed} · ${res.nights}n · ${money(t.total)} · arr ${res.arrival} <span class="pill">RES</span></span>`;
+    row.onclick=()=>{selected=res.room;openReservedCheckin(i);};
+    el.appendChild(row);
+  });
+}
+
+function renderInHouse(){
+  const el=$('inhouseList'); el.innerHTML='';
+  if(!state.inhouse.length){el.textContent='No in-house guests.';return;}
+  state.inhouse.forEach(g=>{
+    const t=folioTotal(g);
+    const row=document.createElement('div'); row.className='row';
+    row.innerHTML=`<span class="name">${g.name}</span>
+      <span class="meta">Rm ${g.room} · ${g.bed} · ${g.nights}n · ${money(t.total)} · DOB ${g.dob||'—'}</span>`;
+    el.appendChild(row);
+  });
+}
+
+function renderFolio(){
+  const el=$('folioList'); el.innerHTML='';
+  const all=[...state.inhouse.map(g=>({...g,type:'IN-HOUSE'})),
+             ...state.folio.map(f=>({...f,type:'CLOSED'}))];
+  if(!all.length){el.textContent='No folios.';return;}
+  all.forEach(f=>{
+    const t=folioTotal(f);
+    const row=document.createElement('div'); row.className='row';
+    row.innerHTML=`<span class="name">${f.name} · Rm ${f.room} <span class="pill ${f.type==='CLOSED'?'ok':''}">${f.type}</span></span>
+      <span class="meta">${f.nights}n × ${money(f.rate)} · VAT ${money(t.tax)} · <b style="color:var(--text)">${money(t.total)}</b></span>`;
+    el.appendChild(row);
+  });
+}
+
+function renderArrivals(){
+  const el=$('arrList'); el.innerHTML='';
+  const list=state.reservations.map(r=>({
+    name:r.guests[0]?.name||'—', room:r.room, eta:r.arrival, bed:r.bed
+  }));
+  if(!list.length){el.textContent='No expected arrivals.';return;}
+  list.forEach(a=>{
+    const row=document.createElement('div'); row.className='row';
+    row.innerHTML=`<span class="name">${a.name}</span>
+      <span class="meta">Rm ${a.room} · ${a.bed} · ${a.eta}</span>`;
+    el.appendChild(row);
+  });
+}
+
+function renderDepartures(){
+  const el=$('depList'); el.innerHTML='';
+  if(!state.inhouse.length){el.textContent='No expected departures.';return;}
+  state.inhouse.forEach(g=>{
+    const row=document.createElement('div'); row.className='row';
+    row.innerHTML=`<span class="name">${g.name}</span>
+      <span class="meta">Rm ${g.room} · ${g.nights}n</span>`;
+    el.appendChild(row);
+  });
+}
+
+function renderSummary(){
+  const c=s=>state.rooms.filter(r=>r.s===s).length;
+  const total=state.rooms.length;
+  const occ=c('occ');
+  const occPct=Math.round((occ/total)*100);
+  const adr=state.inhouse.length
+    ? state.inhouse.reduce((a,g)=>a+g.rate,0)/state.inhouse.length : 0;
+  $('adr').textContent=state.inhouse.length?money(adr):'—';
+  $('occPct').textContent=occPct+'%';
+  $('summary').innerHTML=`
+    <div class="row"><span class="name">Occupied</span><span class="meta">${occ} / ${total}</span></div>
+    <div class="row"><span class="name">Reserved</span><span class="meta">${c('res')}</span></div>
+    <div class="row"><span class="name">Vacant Clean</span><span class="meta">${c('clean')}</span></div>
+    <div class="row"><span class="name">Vacant Dirty</span><span class="meta">${c('dirty')}</span></div>
+    <div class="row"><span class="name">In-House</span><span class="meta">${state.inhouse.length}</span></div>
+    <div class="row"><span class="name">ADR</span><span class="meta">${state.inhouse.length?money(adr):'—'}</span></div>
+    <div class="row"><span class="name">Occupancy</span><span class="meta">${occPct}%</span></div>`;
+}
+
+function renderLog(){
+  const el=$('log');
+  if(!state.log.length){el.textContent='No audit entries.';return;}
+  el.innerHTML=state.log.slice(-8).reverse()
+    .map(l=>`<div class="row"><span class="name" style="font-weight:400">${l}</span></div>`).join('');
+}
+function log(m){state.log.push(m);renderLog();}
+function msg(t,err){const m=$('msg');m.textContent=t;m.className='status-msg'+(err?' err':'');}
+
+function openModal(m){
+  mode=m;
+  $('modalMsg').textContent='';
+  $('passportBlock').style.display=(m==='reserve')?'none':'block';
+  $('verifyBlock').style.display=(m==='reserve')?'none':'block';
+  $('overrideReasonBlock').style.display='none';
+  const roomSel=$('fRoom'); roomSel.innerHTML='';
+  state.rooms.forEach(r=>{
+    const o=document.createElement('option');
+    o.value=r.n; o.textContent=`${r.n} (${r.s})`;
+    if(selected===r.n)o.selected=true;
+    roomSel.appendChild(o);
+  });
+  $('fArrival').value=todayISO();
+  $('fNights').value=1;
+  $('fCards').value=1;
+  $('fRate').value='';
+  $('fNotes').value='';
+  $('fPassport').value='yes';
+  $('fPassNo').value='';
+  $('fPassExp').value='';
+  $('fNat').value='DOMESTIC';
+  $('fVisa').value='NA';
+  $('persons').innerHTML='';
+  addPersonRow();
+  ['v1','v2','v3','v4','v5'].forEach(id=>$(id).checked=false);
+  $('stepLabel').textContent =
+    m==='reserve'?'STEP 1 — ROOM & STAY':'STEP 1 — ROOM & STAY';
+  $('modalTitle').textContent =
+    m==='reserve'?'New Reservation':
+    m==='checkin-walkin'?'Check-In · Walk-In':'Check-In · Reserved';
+  $('modalConfirm').textContent = m==='reserve'?'Save Reservation':'Check-In';
+  $('modal').classList.add('open');
+}
+function closeModal(){
+  $('modal').classList.remove('open');
+  ['fRoom','fBed','fCards','fArrival','fNights','fRate'].forEach(id=>$(id).disabled=false);
+  document.querySelectorAll('.person input').forEach(i=>i.disabled=false);
+}
+
+function addPersonRow(data){
+  const wrap=document.createElement('div'); wrap.className='person';
+  wrap.innerHTML=`
+    <button class="rm" type="button">remove</button>
+    <div class="field-row">
+      <div class="field" style="flex:2"><label>Full Name</label>
+        <input class="p-name" value="${data?.name||''}"></div>
+      <div class="field"><label>DOB</label>
+        <input class="p-dob" type="date" value="${data?.dob||''}"></div>
+      <div class="field" style="flex:.6"><label>Age</label>
+        <input class="p-age" type="number" min="0" value="${data?.age||''}"></div>
+    </div>`;
+  wrap.querySelector('.rm').onclick=()=>wrap.remove();
+  $('persons').appendChild(wrap);
+}
+$('addPerson').onclick=()=>addPersonRow();
+$('modalCancel').onclick=closeModal;
+$('fRate').oninput=()=>{
+  $('overrideReasonBlock').style.display =
+    $('fRate').value ? 'block' : 'none';
+};
+
+function collectPersons(){
+  return [...document.querySelectorAll('.person')].map(p=>({
+    name:p.querySelector('.p-name').value.trim(),
+    dob:p.querySelector('.p-dob').value,
+    age:p.querySelector('.p-age').value
+  })).filter(p=>p.name);
+}
+
+function openReservedCheckin(index){
+  editingResIndex=index;
+  const res=state.reservations[index];
+  openModal('checkin-reserved');
+  $('fRoom').value=res.room;
+  $('fBed').value=res.bed;
+  $('fCards').value=res.cards;
+  $('fArrival').value=res.arrival;
+  $('fNights').value=res.nights;
+  $('fRate').value=res.rate||'';
+  $('fNotes').value=res.notes||'';
+  $('fPassport').value='yes';
+  $('persons').innerHTML='';
+  res.guests.forEach(g=>addPersonRow(g));
+  document.querySelectorAll('.person .p-name, .person .p-age').forEach(i=>i.disabled=true);
+  ['fRoom','fBed','fCards','fArrival','fNights','fRate'].forEach(id=>$(id).disabled=true);
+  $('overrideReasonBlock').style.display='none';
+}
+
+$('modalConfirm').onclick=()=>{
+  const passport=$('fPassport').value;
+  const passNo=$('fPassNo').value.trim();
+  const passExp=$('fPassExp').value;
+  const nat=$('fNat').value;
+  const visa=$('fVisa').value;
+  const persons=collectPersons();
+  const room=parseInt($('fRoom').value,10);
+  const bed=$('fBed').value;
+  const cards=Math.min(4,Math.max(1,parseInt($('fCards').value,10)||1));
+  const arrival=$('fArrival').value||todayISO();
+  const nights=Math.max(1,parseInt($('fNights').value,10)||1);
+  const rateOverride=parseInt($('fRate').value,10)||0;
+  const overrideReason=$('fOverrideReason').value;
+  const notes=$('fNotes').value.trim();
+
+  // --- STEP 1 gates ---
+  if(!persons.length){$('modalMsg').textContent='At least one guest required.';return;}
+  if(persons.some(p=>!p.dob)){$('modalMsg').textContent='DOB required for every guest.';return;}
+  if(cards>persons.length*2){$('modalMsg').textContent='Key cards exceed allowance.';return;}
+  if(rateOverride && !overrideReason){
+    $('modalMsg').textContent='Override reason code required.';return;}
+
+  if(mode==='reserve'){
+    if(state.reservations.some(r=>r.room===room)){
+      $('modalMsg').textContent='Room already on reservation ledger.';return;}
+    const r=state.rooms.find(x=>x.n===room);
+    if(r.s==='occ'){$('modalMsg').textContent='Room occupied.';return;}
+    const rate=rateOverride||RATES[bed];
+    state.reservations.push({room,bed,cards,arrival,nights,notes,rate,guests:persons});
+    r.s='res'; r.g=persons[0].name;
+    log(`RES Rm ${room} · ${persons[0].name} · ${nights}n`);
+    closeModal(); refreshAll(); return;
+  }
+
+  // --- STEP 2 identity gates ---
+  if(passport!=='yes'){
+    $('modalMsg').textContent='Check-in denied: passport not presented.';return;}
+  if(!passNo){$('modalMsg').textContent='Passport number required.';return;}
+  if(!passExp){$('modalMsg').textContent='Passport expiry required.';return;}
+  if(new Date(passExp) <= new Date(todayISO())){
+    $('modalMsg').textContent='Passport expired.';return;}
+  if(nat==='FOREIGN' && visa!=='yes'){
+    $('modalMsg').textContent='Foreign national: visa/entry permit required.';return;}
+
+  // --- STEP 4 verification gates ---
+  const checks=['v1','v2','v3','v4','v5'];
+  if(checks.some(id=>!$(id).checked)){
+    $('modalMsg').textContent='Complete all verification checks.';return;}
+
+  // --- room state gates ---
+  const r=state.rooms.find(x=>x.n===room);
+  if(mode==='checkin-walkin'){
+    if(r.s==='occ'){$('modalMsg').textContent='Room already occupied.';return;}
+    if(r.s==='dirty'){$('modalMsg').textContent='Room not clean — assign VC room.';return;}
+    if(r.s==='res'){$('modalMsg').textContent='Room has an active reservation.';return;}
+  }
+  if(mode==='checkin-reserved'){
+    const res=state.reservations[editingResIndex];
+    if(!res){$('modalMsg').textContent='Reservation not found.';return;}
+    if(persons.some(p=>!p.dob)){$('modalMsg').textContent='DOB required.';return;}
+    res.guests=persons;
+    const rate=res.rate||RATES[res.bed];
+    r.s='occ'; r.g=res.guests[0].name;
+    state.inhouse.push({name:res.guests[0].name,room:res.room,nights:res.nights,
+      passport:true,dob:res.guests[0].dob,rate,cards:res.cards,bed:res.bed,
+      arrival:res.arrival,passNo,passExp,nat,visa});
+    state.reservations.splice(editingResIndex,1);
+    log(`CI Rm ${res.room} · ${res.guests[0].name} (RES)`);
+    closeModal(); refreshAll(); return;
+  }
+
+  // walk-in commit
+  const rate=rateOverride||RATES[bed];
+  r.s='occ'; r.g=persons[0].name;
+  state.inhouse.push({name:persons[0].name,room,nights,passport:true,
+    dob:persons[0].dob,rate,cards,bed,arrival,passNo,passExp,nat,visa});
+  log(`CI Rm ${room} · ${persons[0].name} · ${money(rate*nights*(1+VAT))}`);
+  closeModal(); refreshAll();
+};
+
+$('btnReserve').onclick=()=>{
+  if(!selected){msg('Select a room.',true);return;}
+  openModal('reserve');
+};
+$('btnCheckin').onclick=()=>{
+  if(!selected){msg('Select a room.',true);return;}
+  const idx=state.reservations.findIndex(r=>r.room===selected);
+  if(idx>=0){openReservedCheckin(idx);return;}
+  openModal('checkin-walkin');
+};
+$('btnCheckout').onclick=()=>{
+  if(!selected){msg('Select a room.',true);return;}
+  const r=state.rooms.find(x=>x.n===selected);
+  if(r.s!=='occ'){msg('Room not occupied.',true);return;}
+  const g=state.inhouse.find(x=>x.room===selected);
+  state.inhouse=state.inhouse.filter(x=>x.room!==selected);
+  if(g) state.folio.push({...g});
+  r.s='dirty'; r.g=null;
+  log(`CO Rm ${selected} · ${g?.name||''}`);
+  refreshAll();
+};
+$('btnClean').onclick=()=>{
+  if(!selected){msg('Select a room.',true);return;}
+  const r=state.rooms.find(x=>x.n===selected);
+  if(r.s==='occ'){msg('Room occupied.',true);return;}
+  r.s='clean'; log(`VC Rm ${selected}`); refreshAll();
+};
+$('btnDirty').onclick=()=>{
+  if(!selected){msg('Select a room.',true);return;}
+  const r=state.rooms.find(x=>x.n===selected);
+  if(r.s==='occ'){msg('Cannot mark VD.',true);return;}
+  r.s='dirty'; log(`VD Rm ${selected}`); refreshAll();
+};
+
+document.querySelectorAll('.tab').forEach(t=>{
+  t.onclick=()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    const tab=t.dataset.tab;
+    ['board','arrivals','departures','reservations','inhouse','folio'].forEach(k=>{
+      const el=$('view-'+k);
+      el.style.display = k===tab ? (k==='board'?'grid':'block') : 'none';
+    });
+  };
+});
+
+function refreshAll(){
+  renderRooms(); renderDetail(); renderReservations();
+  renderInHouse(); renderFolio(); renderArrivals();
+  renderDepartures(); renderSummary(); renderLog();
+}
+
+$('today').textContent=new Date().toLocaleDateString('en-US',
+  {month:'short',day:'numeric',year:'numeric'});
+refreshAll();
+</script>
+</body>
+</html>
